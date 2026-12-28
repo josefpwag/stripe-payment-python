@@ -1,10 +1,7 @@
 import os
 import stripe
 
-from dotenv import load_dotenv
 from flask import Flask, request, render_template
-
-load_dotenv()
 
 app = Flask(__name__,
   static_url_path='',
@@ -44,7 +41,3 @@ def checkout():
 @app.route('/success', methods=['GET'])
 def success():
   return render_template('success.html')
-
-
-if __name__ == '__main__':
-  app.run(port=5000, host='0.0.0.0', debug=True)
