@@ -24,3 +24,9 @@ def test_success_page_loads(client):
     response = client.get("/success")
 
     assert response.status_code == 200
+
+
+def test_stylesheet_is_served(client):
+    response = client.get("/static/css/custom.css")
+
+    assert response.status_code == 200

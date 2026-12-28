@@ -1,9 +1,15 @@
 import pytest
 
-from app import app
+from shop import create_app
 
 
 @pytest.fixture
-def client():
+def app():
+    app = create_app()
     app.config["TESTING"] = True
+    return app
+
+
+@pytest.fixture
+def client(app):
     return app.test_client()
