@@ -1,29 +1,61 @@
-# Take home project
-This is a simple e-commerce application that a customer can use to purchase a book, but it's missing the payments functionality — your goal is to integrate Stripe to get this application running!
+# Stripe Press Shop
 
-## Candidate instructions
-You'll receive these in email.
+A small bookshop built with Python and [Flask](https://flask.palletsprojects.com/). It has server-rendered pages, no database and no build step. A customer can browse three books and open a checkout page for each one. Payments with Stripe are being added next.
 
-## Application overview
-This demo is written in Python with the [Flask framework](https://flask.palletsprojects.com/). You'll need to retrieve a set of testmode API keys from the Stripe dashboard (you can create a free test account [here](https://dashboard.stripe.com/register)) to run this locally.
+## Getting started
 
-We're using the [Bootstrap](https://getbootstrap.com/docs/4.6/getting-started/introduction/) CSS framework. It's the most popular CSS framework in the world and is pretty easy to get started with — feel free to modify styles/layout if you like. 
+You need [Python](https://www.python.org/downloads/) 3.12 or later, and a [Stripe account](https://dashboard.stripe.com/register) (free, no business details needed for testing).
 
-To simplify this project, we're also not using any database here, either. Instead `app.py` includes a simple case statement to read the GET params for `item`. 
+**1. Get the code and install the dependencies**
 
-To get started, clone the repository and run pip3 to install dependencies:
-
-```
-git clone https://github.com/marko-stripe/sa-takehome-project-python && cd sa-takehome-project-python
-pip3 install -r requirements.txt
+```bash
+git clone https://github.com/josefpwag/stripe-payment-python.git
+cd stripe-payment-python
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
 ```
 
-Copy `.env.example` to `.env` and populate it with your Stripe account's test API keys.
+On Windows, activate the virtual environment with `.venv\Scripts\activate` instead.
 
-Then run the application locally:
+**2. Add your API keys**
 
+```bash
+cp .env.example .env
 ```
+
+Open `.env` and fill in the two keys from the [API keys page](https://dashboard.stripe.com/apikeys) of a Stripe sandbox:
+
+| Variable                 | Value         |
+| ------------------------ | ------------- |
+| `STRIPE_SECRET_KEY`      | `sk_test_...` |
+| `STRIPE_PUBLISHABLE_KEY` | `pk_test_...` |
+
+Use test keys only. Git ignores `.env`, so your keys stay on your machine.
+
+**3. Start the app**
+
+```bash
 flask run
 ```
 
-Navigate to [http://localhost:4242](http://localhost:4242) to view the index page.
+Then open <http://localhost:4242>. To use another port, run `flask run --port 5001`.
+
+## Development
+
+Install the development tools first:
+
+```bash
+pip install -r requirements-dev.txt
+```
+
+| Command             | Purpose                                             |
+| ------------------- | --------------------------------------------------- |
+| `flask run --debug` | Start the app and restart it when a file changes    |
+| `pytest`            | Run the tests; no Stripe keys or network are needed |
+| `ruff check .`      | Check the code for mistakes                         |
+| `ruff format .`     | Format the code                                     |
+
+## Credits
+
+Based on [sa-takehome-project-python](https://github.com/marko-stripe/sa-takehome-project-python), which supplied the page design, book descriptions and cover images.
