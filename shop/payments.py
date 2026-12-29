@@ -49,11 +49,13 @@ def create_payment_intent(
     *,
     book: Book,
     order_id: str,
+    customer_id: str,
     payment_method_config: str,
 ) -> stripe.PaymentIntent:
     params = {
         "amount": book.amount,
         "currency": CURRENCY,
+        "customer": customer_id,
         "automatic_payment_methods": {"enabled": True},
         "description": book.title,
         "metadata": {"order_id": order_id, "book_id": book.id},

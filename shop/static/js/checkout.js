@@ -17,13 +17,15 @@ function setSubmitting(isSubmitting) {
   submitButton.textContent = isSubmitting ? 'Processing…' : submitLabel;
 }
 
-async function createPaymentIntent() {
+async function createPaymentIntent(customer) {
   const response = await fetch('/api/payment-intents', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ bookId, orderId }),
+    body: JSON.stringify({ bookId, orderId, customer }),
   });
   if (!response.ok) {
+    const { error } = await response.json();
+    if (error.type) throw error;
     throw new Error(`Could not create the PaymentIntent (HTTP ${response.status})`);
   }
   const { clientSecret } = await response.json();
@@ -35,8 +37,11 @@ async function pay(stripe, elements) {
     const { error: submitError } = await elements.submit();
     if (submitError) return submitError;
 
+    const { value } = await elements.getElement('address').getValue();
+    const { name, phone, address } = value;
+
     // Created only now, so just visiting the page leaves nothing behind in Stripe
-    const clientSecret = await createPaymentIntent();
+    const clientSecret = await createPaymentIntent({ email, name, phone, address });
 
     const { error } = await stripe.confirmPayment({
       elements,
@@ -66,7 +71,7 @@ function messageFor(error) {
   // Stripe already shows these next to the field
   if (error.type === 'validation_error') return '';
 
-  // Only errors from Stripe have a type
+  // Only errors written for the customer have a type
   return error.type
     ? error.message
     : 'Something went wrong on our side. Please try again.';

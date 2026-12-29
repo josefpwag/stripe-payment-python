@@ -2,7 +2,6 @@ import pytest
 import stripe
 
 API_URL = "/api/payment-intents"
-ORDER_ID = "3f2b8c1e-5d4a-4b6f-9e7d-1a2b3c4d5e6f"
 
 
 def test_unknown_page_shows_not_found(client):
@@ -44,12 +43,12 @@ def test_api_errors_are_json(client, method, path, body, status):
     assert list(response.json["error"]) == ["message"]
 
 
-def test_stripe_error_is_logged_but_not_shown(client, stripe_client, caplog):
+def test_stripe_error_is_logged_but_not_shown(client, stripe_client, order, caplog):
     stripe_client.v1.payment_intents.create.side_effect = stripe.APIError(
         "private detail", http_status=503, headers={"Request-Id": "req_123"}
     )
 
-    response = client.post(API_URL, json={"bookId": "1", "orderId": ORDER_ID})
+    response = client.post(API_URL, json=order)
 
     assert response.status_code == 500
     assert "check before paying again" in response.json["error"]["message"]
