@@ -11,9 +11,38 @@ def test_load_config_accepts_test_keys(secret_key):
     environ = {
         "STRIPE_SECRET_KEY": secret_key,
         "STRIPE_PUBLISHABLE_KEY": PUBLISHABLE_KEY,
+        "STRIPE_PAYMENT_METHOD_CONFIGURATION": "pmc_fake",
     }
 
     assert load_config(environ) == environ
+
+
+@pytest.mark.parametrize("optional", [{}, {"STRIPE_PAYMENT_METHOD_CONFIGURATION": ""}])
+def test_payment_method_configuration_is_optional(optional):
+    environ = {
+        "STRIPE_SECRET_KEY": SECRET_KEY,
+        "STRIPE_PUBLISHABLE_KEY": PUBLISHABLE_KEY,
+        **optional,
+    }
+
+    assert load_config(environ)["STRIPE_PAYMENT_METHOD_CONFIGURATION"] == ""
+
+
+def test_load_config_rejects_wrong_payment_method_configuration():
+    environ = {
+        "STRIPE_SECRET_KEY": SECRET_KEY,
+        "STRIPE_PUBLISHABLE_KEY": PUBLISHABLE_KEY,
+        "STRIPE_PAYMENT_METHOD_CONFIGURATION": "<pmc_your_id>",
+    }
+
+    with pytest.raises(ConfigError) as error:
+        load_config(environ)
+
+    assert str(error.value).splitlines() == [
+        "Invalid configuration:",
+        "  - STRIPE_PAYMENT_METHOD_CONFIGURATION must start with pmc_ or be blank",
+        "Fix this in .env (see .env.example).",
+    ]
 
 
 def test_load_config_lists_every_missing_key():
@@ -24,7 +53,7 @@ def test_load_config_lists_every_missing_key():
         "Invalid configuration:",
         "  - STRIPE_SECRET_KEY must be a test key (sk_test_, rk_test_ or rkcs_test_)",
         "  - STRIPE_PUBLISHABLE_KEY must be a test key (pk_test_)",
-        "Set your Stripe test keys in .env (see .env.example).",
+        "Fix this in .env (see .env.example).",
     ]
 
 
