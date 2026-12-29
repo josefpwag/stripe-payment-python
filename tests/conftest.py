@@ -16,8 +16,11 @@ TEST_CONFIG = {
 
 @pytest.fixture
 def stripe_client():
+    customers = create_autospec(stripe.CustomerService, instance=True)
     payment_intents = create_autospec(stripe.PaymentIntentService, instance=True)
-    return SimpleNamespace(v1=SimpleNamespace(payment_intents=payment_intents))
+    return SimpleNamespace(
+        v1=SimpleNamespace(customers=customers, payment_intents=payment_intents)
+    )
 
 
 @pytest.fixture

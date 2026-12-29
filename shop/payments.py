@@ -17,6 +17,33 @@ class PaymentState(StrEnum):
     FAILED = "failed"
 
 
+def save_customer(
+    client: stripe.StripeClient,
+    *,
+    order_id: str,
+    email: str,
+    name: str,
+    phone: str,
+    address: dict[str, str],
+) -> str:
+    customer = client.v1.customers.create(
+        params={"metadata": {"order_id": order_id}},
+        options={"idempotency_key": f"customer-{order_id}"},
+    )
+    # Details can change on a retry, but the create call has to stay the same
+    client.v1.customers.update(
+        customer.id,
+        params={
+            "email": email,
+            "name": name,
+            "phone": phone,
+            "address": address,
+            "shipping": {"name": name, "phone": phone, "address": address},
+        },
+    )
+    return customer.id
+
+
 def create_payment_intent(
     client: stripe.StripeClient,
     *,

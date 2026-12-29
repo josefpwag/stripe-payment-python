@@ -7,12 +7,50 @@ from shop.payments import (
     create_payment_intent,
     find_returned_payment_intent,
     payment_state,
+    save_customer,
 )
 
 SECRET = "pi_1Ab_secret_456"
 PAYMENT_INTENT = stripe.PaymentIntent.construct_from(
     {"id": "pi_1Ab", "client_secret": SECRET}, None
 )
+
+
+def test_save_customer(stripe_client):
+    customers = stripe_client.v1.customers
+    customers.create.return_value = stripe.Customer.construct_from(
+        {"id": "cus_1Ab"}, None
+    )
+    address = {"line1": "1 Test Street", "postal_code": "123456", "country": "SG"}
+
+    customer_id = save_customer(
+        stripe_client,
+        order_id="abc",
+        email="test@example.com",
+        name="Test Buyer",
+        phone="+6581234567",
+        address=address,
+    )
+
+    assert customer_id == "cus_1Ab"
+    customers.create.assert_called_once_with(
+        params={"metadata": {"order_id": "abc"}},
+        options={"idempotency_key": "customer-abc"},
+    )
+    customers.update.assert_called_once_with(
+        "cus_1Ab",
+        params={
+            "email": "test@example.com",
+            "name": "Test Buyer",
+            "phone": "+6581234567",
+            "address": address,
+            "shipping": {
+                "name": "Test Buyer",
+                "phone": "+6581234567",
+                "address": address,
+            },
+        },
+    )
 
 
 def test_create_payment_intent(stripe_client):
