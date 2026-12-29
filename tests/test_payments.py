@@ -2,7 +2,12 @@ import pytest
 import stripe
 
 from shop.catalog import find_book
-from shop.payments import create_payment_intent, find_returned_payment_intent
+from shop.payments import (
+    PaymentState,
+    create_payment_intent,
+    find_returned_payment_intent,
+    payment_state,
+)
 
 SECRET = "pi_1Ab_secret_456"
 PAYMENT_INTENT = stripe.PaymentIntent.construct_from(
@@ -85,3 +90,20 @@ def test_other_stripe_errors_are_raised(stripe_client):
 
     with pytest.raises(stripe.InvalidRequestError):
         find_returned_payment_intent(stripe_client, "pi_1Ab", SECRET)
+
+
+@pytest.mark.parametrize(
+    ("status", "state"),
+    [
+        ("succeeded", PaymentState.PAID),
+        ("processing", PaymentState.PROCESSING),
+        ("requires_action", PaymentState.PENDING),
+        ("requires_payment_method", PaymentState.FAILED),
+        ("requires_confirmation", PaymentState.FAILED),
+        ("canceled", PaymentState.FAILED),
+    ],
+)
+def test_payment_state(status, state):
+    payment_intent = stripe.PaymentIntent.construct_from({"status": status}, None)
+
+    assert payment_state(payment_intent) is state

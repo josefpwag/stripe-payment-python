@@ -1,11 +1,19 @@
 import hmac
 import re
+from enum import StrEnum
 
 import stripe
 
 from .catalog import CURRENCY, Book
 
 PAYMENT_INTENT_ID = re.compile(r"pi_[A-Za-z0-9_]+")
+
+
+class PaymentState(StrEnum):
+    PAID = "paid"
+    PROCESSING = "processing"
+    PENDING = "pending"
+    FAILED = "failed"
 
 
 def create_payment_intent(
@@ -45,3 +53,16 @@ def find_returned_payment_intent(
     ):
         return None
     return payment_intent
+
+
+def payment_state(payment_intent: stripe.PaymentIntent) -> PaymentState:
+    match payment_intent.status:
+        case "succeeded":
+            return PaymentState.PAID
+        case "processing":
+            return PaymentState.PROCESSING
+        # Closing the PayNow QR code lands here, and the payment can still succeed
+        case "requires_action":
+            return PaymentState.PENDING
+        case _:
+            return PaymentState.FAILED
