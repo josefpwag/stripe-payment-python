@@ -49,7 +49,8 @@ def test_checkout_page_has_what_the_script_needs(client):
     assert 'data-payment-method-configuration="pmc_fake"' in response.text
     for element_id in (
         "payment-form",
-        "email",
+        "contact-details-element",
+        "address-element",
         "payment-element",
         "payment-message",
         "submit",

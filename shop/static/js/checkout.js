@@ -1,11 +1,11 @@
 const form = document.getElementById('payment-form');
-const emailInput = document.getElementById('email');
 const submitButton = document.getElementById('submit');
 const messageBox = document.getElementById('payment-message');
 
 const { publishableKey, bookId, orderId, amount, currency, paymentMethodConfiguration } =
   form.dataset;
 const submitLabel = submitButton.textContent;
+let email = '';
 
 function showMessage(text) {
   messageBox.textContent = text;
@@ -43,7 +43,7 @@ async function pay(stripe, elements) {
       clientSecret,
       confirmParams: {
         return_url: new URL('/success', window.location.href).href,
-        receipt_email: emailInput.value,
+        receipt_email: email,
       },
     });
     if (error?.code === 'payment_intent_unexpected_state' && error.payment_intent) {
@@ -63,7 +63,7 @@ async function pay(stripe, elements) {
 }
 
 function messageFor(error) {
-  // The Payment Element already shows these next to the field
+  // Stripe already shows these next to the field
   if (error.type === 'validation_error') return '';
 
   // Only errors from Stripe have a type
@@ -91,12 +91,31 @@ function setUpCheckout() {
     ...(paymentMethodConfiguration && { paymentMethodConfiguration }),
   });
 
+  const contactDetailsElement = elements.create('contactDetails');
+  contactDetailsElement.mount('#contact-details-element');
+  contactDetailsElement.on('change', ({ value }) => {
+    email = value.email;
+  });
+
+  // Stripe saves this on the payment as the shipping details
+  const addressElement = elements.create('address', {
+    mode: 'shipping',
+    fields: { phone: 'always' },
+    validation: { phone: { required: 'always' } },
+  });
+  addressElement.mount('#address-element');
+
   const paymentElement = elements.create('payment');
   paymentElement.mount('#payment-element');
-  paymentElement.on('ready', () => {
-    submitButton.disabled = false;
-  });
-  paymentElement.on('loaderror', ({ error }) => showMessage(error.message));
+
+  const loading = new Set([contactDetailsElement, addressElement, paymentElement]);
+  for (const element of loading) {
+    element.on('ready', () => {
+      loading.delete(element);
+      submitButton.disabled = loading.size > 0;
+    });
+    element.on('loaderror', ({ error }) => showMessage(error.message));
+  }
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();

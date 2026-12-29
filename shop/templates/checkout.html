@@ -36,11 +36,9 @@
           data-currency="{{ currency }}"
           data-payment-method-configuration="{{ payment_method_config }}"
         >
-          <div class="form-group">
-            <label for="email">Email address</label>
-            <input type="email" class="form-control" id="email" name="email" placeholder="you@email.com" autocomplete="email" required>
-            <small class="form-text text-muted">Used for your receipt.</small>
-          </div>
+          <div id="contact-details-element"></div>
+          <small class="form-text text-muted">Used for your receipt.</small>
+          <div id="address-element" class="mt-20"></div>
           <div id="payment-element" class="mt-20"></div>
           <div id="payment-message" class="alert alert-danger mt-20" role="alert" hidden></div>
           <div class="mt-20">
