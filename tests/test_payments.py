@@ -1,5 +1,13 @@
+import pytest
+import stripe
+
 from shop.catalog import find_book
-from shop.payments import create_payment_intent
+from shop.payments import create_payment_intent, find_returned_payment_intent
+
+SECRET = "pi_1Ab_secret_456"
+PAYMENT_INTENT = stripe.PaymentIntent.construct_from(
+    {"id": "pi_1Ab", "client_secret": SECRET}, None
+)
 
 
 def test_create_payment_intent(stripe_client):
@@ -20,3 +28,60 @@ def test_create_payment_intent(stripe_client):
         options={"idempotency_key": "order-abc"},
     )
     assert payment_intent is create.return_value
+
+
+def test_finds_returned_payment_intent(stripe_client):
+    retrieve = stripe_client.v1.payment_intents.retrieve
+    retrieve.return_value = PAYMENT_INTENT
+
+    found = find_returned_payment_intent(stripe_client, "pi_1Ab", SECRET)
+
+    retrieve.assert_called_once_with("pi_1Ab")
+    assert found is PAYMENT_INTENT
+
+
+@pytest.mark.parametrize("client_secret", ["pi_1Ab_secret_457", "pi_1Ab_secret_é"])
+def test_wrong_secret_finds_nothing(stripe_client, client_secret):
+    stripe_client.v1.payment_intents.retrieve.return_value = PAYMENT_INTENT
+
+    assert find_returned_payment_intent(stripe_client, "pi_1Ab", client_secret) is None
+
+
+@pytest.mark.parametrize(
+    ("payment_intent_id", "client_secret"),
+    [
+        (None, SECRET),
+        ("pi_1Ab", None),
+        ("pi_", SECRET),
+        ("ch_123", SECRET),
+        ("pi_1Ab/cancel", SECRET),
+        ("pi_é", SECRET),
+        ("pi_1Ab\n", SECRET),
+    ],
+)
+def test_malformed_link_never_reaches_stripe(
+    stripe_client, payment_intent_id, client_secret
+):
+    found = find_returned_payment_intent(
+        stripe_client, payment_intent_id, client_secret
+    )
+
+    assert found is None
+    stripe_client.v1.payment_intents.retrieve.assert_not_called()
+
+
+def test_unknown_payment_intent_finds_nothing(stripe_client):
+    stripe_client.v1.payment_intents.retrieve.side_effect = stripe.InvalidRequestError(
+        "No such payment_intent", param="intent", code="resource_missing"
+    )
+
+    assert find_returned_payment_intent(stripe_client, "pi_1Ab", SECRET) is None
+
+
+def test_other_stripe_errors_are_raised(stripe_client):
+    stripe_client.v1.payment_intents.retrieve.side_effect = stripe.InvalidRequestError(
+        "Something else", param=None, code="parameter_unknown"
+    )
+
+    with pytest.raises(stripe.InvalidRequestError):
+        find_returned_payment_intent(stripe_client, "pi_1Ab", SECRET)

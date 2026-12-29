@@ -1,6 +1,11 @@
+import hmac
+import re
+
 import stripe
 
 from .catalog import CURRENCY, Book
+
+PAYMENT_INTENT_ID = re.compile(r"pi_[A-Za-z0-9_]+")
 
 
 def create_payment_intent(
@@ -17,3 +22,26 @@ def create_payment_intent(
         # Creating it again for the same order returns the first one
         options={"idempotency_key": f"order-{order_id}"},
     )
+
+
+def find_returned_payment_intent(
+    client: stripe.StripeClient,
+    payment_intent_id: str | None,
+    client_secret: str | None,
+) -> stripe.PaymentIntent | None:
+    if not client_secret or not PAYMENT_INTENT_ID.fullmatch(payment_intent_id or ""):
+        return None
+
+    try:
+        payment_intent = client.v1.payment_intents.retrieve(payment_intent_id)
+    except stripe.InvalidRequestError as error:
+        if error.code == "resource_missing":
+            return None
+        raise
+
+    # Knowing an ID is not enough to see someone else's payment
+    if not hmac.compare_digest(
+        payment_intent.client_secret.encode(), client_secret.encode()
+    ):
+        return None
+    return payment_intent
