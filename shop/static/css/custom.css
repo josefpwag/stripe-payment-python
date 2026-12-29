@@ -14,9 +14,3 @@ h1, h2 {
 .mt-40 {
   margin-top: 40px;
 }
-.border-placeholder {
-  border-style: dashed;
-  border-width: 1px;
-  border-color: #ccc;
-  padding: 5px;
-}

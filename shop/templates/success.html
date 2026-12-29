@@ -1,10 +1,56 @@
 {% extends 'layouts/main.html' %}
 
 {% block content %}
-<div class="mt-40 text-center">
-  <h1>Success!</h1>
-  <div class="mt-40 text-secondary border-placeholder">
-    Add details about the payment here!
+<div class="row justify-content-md-center">
+  <div class="col-md-8 col-lg-6">
+    <div class="text-center mt-40">
+      {% if state == 'paid' %}
+        <h1>Success!</h1>
+        <p class="text-secondary">Thank you for your order.</p>
+      {% elif state == 'processing' %}
+        <h1>Payment processing</h1>
+        <p class="text-secondary">
+          Your payment has been submitted and is waiting to be confirmed by your bank. You have nothing more to do.
+        </p>
+      {% else %}
+        <h1>Waiting for your payment</h1>
+        <p class="text-secondary">
+          If you have already approved it, stay on this page. It will update by itself.
+        </p>
+        {% if book %}
+          <p>
+            Did not finish paying?
+            <a href="{{ url_for('pages.checkout', item=book.id, order=payment_intent.metadata.order_id) }}">Return to checkout</a>
+          </p>
+        {% endif %}
+      {% endif %}
+    </div>
+
+    <div class="card box-shadow mt-40">
+      <div class="card-body">
+        <dl class="row mb-0">
+          {% if book %}
+            <dt class="col-sm-5">Item</dt>
+            <dd class="col-sm-7">{{ book.title }}</dd>
+          {% endif %}
+
+          <dt class="col-sm-5">{{ 'Total charged' if state == 'paid' else 'Total' }}</dt>
+          <dd class="col-sm-7">{{ payment_intent.amount|format_amount(payment_intent.currency) }}</dd>
+
+          <dt class="col-sm-5">Payment Intent ID</dt>
+          <dd class="col-sm-7"><code class="text-nowrap">{{ payment_intent.id }}</code></dd>
+
+          {% if payment_intent.receipt_email %}
+            <dt class="col-sm-5">Receipt email</dt>
+            <dd class="col-sm-7">{{ payment_intent.receipt_email }}</dd>
+          {% endif %}
+        </dl>
+      </div>
+    </div>
+
+    <div class="text-center mt-40">
+      <a href="{{ url_for('pages.index') }}">Back to the shop</a>
+    </div>
   </div>
 </div>
 {% endblock %}

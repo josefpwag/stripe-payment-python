@@ -109,4 +109,9 @@ window.addEventListener('pageshow', (event) => {
   if (event.persisted) window.location.reload();
 });
 
+// Otherwise going back after paying would say again that the payment failed
+const url = new URL(window.location.href);
+url.searchParams.delete('payment');
+window.history.replaceState(null, '', url);
+
 setUpCheckout();

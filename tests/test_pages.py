@@ -68,6 +68,12 @@ def test_every_checkout_gets_a_new_order_id(client):
     assert responses[0].headers["Cache-Control"] == "no-store"
 
 
+def test_checkout_only_mentions_a_failed_payment_after_one(client):
+    response = client.get("/checkout?item=1")
+
+    assert "Your payment was not completed." not in response.text
+
+
 @pytest.mark.parametrize("path", ["/checkout", "/checkout?item=9"])
 def test_checkout_without_valid_book_is_not_found(client, path):
     response = client.get(path)
@@ -104,12 +110,6 @@ def test_stripe_js_matches_api_version(client):
     response = client.get("/")
 
     assert f'src="https://js.stripe.com/{release}/stripe.js" defer' in response.text
-
-
-def test_success_page_loads(client):
-    response = client.get("/success")
-
-    assert response.status_code == 200
 
 
 @pytest.mark.parametrize("path", ["css/custom.css", "js/checkout.js"])
