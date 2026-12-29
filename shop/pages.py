@@ -1,6 +1,6 @@
 from flask import Blueprint, render_template, request
 
-from .catalog import find_book
+from .catalog import CURRENCY, find_book
 
 bp = Blueprint("pages", __name__)
 
@@ -20,7 +20,9 @@ def checkout():
             message="Please choose a book from the shop to check out.",
         ), 404
 
-    return render_template("checkout.html", page_title="Checkout", book=book)
+    return render_template(
+        "checkout.html", page_title="Checkout", book=book, currency=CURRENCY
+    )
 
 
 @bp.get("/success")

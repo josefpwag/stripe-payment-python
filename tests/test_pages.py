@@ -10,11 +10,20 @@ def test_shop_lists_all_books(client):
     assert "Working in Public" in response.text
 
 
-def test_checkout_shows_selected_book(client):
-    response = client.get("/checkout?item=2")
+@pytest.mark.parametrize(
+    ("book_id", "title", "price"),
+    [
+        ("1", "The Art of Doing Science and Engineering", "$23.00"),
+        ("2", "The Making of Prince of Persia", "$25.00"),
+    ],
+)
+def test_checkout_shows_selected_book(client, book_id, title, price):
+    response = client.get(f"/checkout?item={book_id}")
 
     assert response.status_code == 200
-    assert "The Making of Prince of Persia" in response.text
+    assert title in response.text
+    assert f"Total due: {price}" in response.text
+    assert f"Pay {price}" in response.text
 
 
 @pytest.mark.parametrize("path", ["/checkout", "/checkout?item=9"])

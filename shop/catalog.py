@@ -1,5 +1,7 @@
 from dataclasses import dataclass
 
+CURRENCY = "sgd"  # Stripe expects lower case
+
 
 @dataclass(frozen=True)
 class Book:
