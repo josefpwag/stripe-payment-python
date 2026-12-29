@@ -54,5 +54,5 @@ def list_books() -> tuple[Book, ...]:
     return _BOOKS
 
 
-def find_book(book_id: str | None) -> Book | None:
+def find_book(book_id: object) -> Book | None:
     return next((book for book in _BOOKS if book.id == book_id), None)
