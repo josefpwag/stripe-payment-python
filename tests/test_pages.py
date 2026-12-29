@@ -59,6 +59,12 @@ def test_page_titles(client, path, title):
     assert f"<title>{title}</title>" in response.text
 
 
+def test_layout_scales_on_phones(client):
+    response = client.get("/")
+
+    assert 'name="viewport" content="width=device-width' in response.text
+
+
 def test_success_page_loads(client):
     response = client.get("/success")
 
