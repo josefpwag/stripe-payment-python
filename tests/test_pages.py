@@ -1,3 +1,6 @@
+import pytest
+
+
 def test_shop_lists_all_books(client):
     response = client.get("/")
 
@@ -14,10 +17,28 @@ def test_checkout_shows_selected_book(client):
     assert "The Making of Prince of Persia" in response.text
 
 
-def test_checkout_without_item_shows_error(client):
-    response = client.get("/checkout")
+@pytest.mark.parametrize("path", ["/checkout", "/checkout?item=9"])
+def test_checkout_without_valid_book_is_not_found(client, path):
+    response = client.get(path)
 
-    assert "No item selected" in response.text
+    assert response.status_code == 404
+    assert "<h1>Book not found</h1>" in response.text
+    assert "Please choose a book from the shop to check out." in response.text
+    assert '<a href="/" class="btn btn-primary">Back to the shop</a>' in response.text
+
+
+@pytest.mark.parametrize(
+    ("path", "title"),
+    [
+        ("/", "Stripe Press Shop"),
+        ("/checkout?item=1", "Checkout · Stripe Press Shop"),
+        ("/checkout", "Book not found · Stripe Press Shop"),
+    ],
+)
+def test_page_titles(client, path, title):
+    response = client.get(path)
+
+    assert f"<title>{title}</title>" in response.text
 
 
 def test_success_page_loads(client):

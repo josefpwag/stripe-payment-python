@@ -13,9 +13,14 @@ def index():
 @bp.get("/checkout")
 def checkout():
     book = find_book(request.args.get("item"))
-    error = None if book else "No item selected"
+    if book is None:
+        return render_template(
+            "error.html",
+            page_title="Book not found",
+            message="Please choose a book from the shop to check out.",
+        ), 404
 
-    return render_template("checkout.html", book=book, error=error)
+    return render_template("checkout.html", page_title="Checkout", book=book)
 
 
 @bp.get("/success")
