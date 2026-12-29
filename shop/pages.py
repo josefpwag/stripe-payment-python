@@ -1,5 +1,7 @@
 from flask import Blueprint, render_template, request
 
+from .catalog import find_book
+
 bp = Blueprint("pages", __name__)
 
 
@@ -10,26 +12,10 @@ def index():
 
 @bp.get("/checkout")
 def checkout():
-    # Just hardcoding amounts here to avoid using a database
-    item = request.args.get("item")
-    title = None
-    amount = None
-    error = None
+    book = find_book(request.args.get("item"))
+    error = None if book else "No item selected"
 
-    if item == "1":
-        title = "The Art of Doing Science and Engineering"
-        amount = 2300
-    elif item == "2":
-        title = "The Making of Prince of Persia: Journals 1985-1993"
-        amount = 2500
-    elif item == "3":
-        title = "Working in Public: The Making and Maintenance of Open Source"
-        amount = 2800
-    else:
-        # Included in layout view, feel free to assign error
-        error = "No item selected"
-
-    return render_template("checkout.html", title=title, amount=amount, error=error)
+    return render_template("checkout.html", book=book, error=error)
 
 
 @bp.get("/success")
