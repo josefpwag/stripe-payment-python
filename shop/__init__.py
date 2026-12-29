@@ -1,16 +1,26 @@
 from collections.abc import Mapping
 from typing import Any
 
+import stripe
 from flask import Flask
 
 from . import pages
 from .config import load_config
 from .formatting import format_amount
+from .stripe_client import create_stripe_client
 
 
-def create_app(config: Mapping[str, Any] | None = None) -> Flask:
+def create_app(
+    config: Mapping[str, Any] | None = None,
+    stripe_client: stripe.StripeClient | None = None,
+) -> Flask:
+    settings = dict(load_config() if config is None else config)
+    # Templates can read app.config, so the secret key is kept out of it
+    secret_key = settings.pop("STRIPE_SECRET_KEY")
+
     app = Flask(__name__)
-    app.config.from_mapping(load_config() if config is None else config)
+    app.config.from_mapping(settings)
+    app.extensions["stripe"] = stripe_client or create_stripe_client(secret_key)
     app.add_template_filter(format_amount)
     app.register_blueprint(pages.bp)
     return app
