@@ -2,6 +2,16 @@
 
 A small bookshop built with Python and [Flask](https://flask.palletsprojects.com/). It has server-rendered pages, no database and no build step. A customer can choose one of three books, pay for it with Stripe and see a confirmation. Prices are in Singapore dollars (SGD).
 
+- [Getting started](#getting-started)
+- [Payment methods](#payment-methods)
+- [Test payments](#test-payments)
+- [Development](#development)
+- [How it works](#how-it-works)
+- [Architecture](#architecture)
+- [Approach](#approach)
+- [Challenges](#challenges)
+- [Next steps](#next-steps)
+
 ## Getting started
 
 You need [Python](https://www.python.org/downloads/) 3.12 or later, and a [Stripe account](https://dashboard.stripe.com/register) (free, no business details needed for testing).
@@ -138,7 +148,7 @@ The confirmation page depends on the [status](https://docs.stripe.com/payments/p
 | `requires_action` | A waiting page that checks again every five seconds and links back to checkout |
 | Anything else     | The checkout page, with a message that the payment was not completed           |
 
-If the payment is waiting for a bank account to be verified, the page links to Stripe's verification page instead. Cards, PayNow and GrabPay never need this, but some bank debits do.
+If the payment is waiting for a bank account to be verified, the page links to Stripe's verification page instead. Only some bank debits need this, and none of them work with SGD, so it cannot happen unless the shop adds another currency.
 
 ### Stripe products and APIs
 
@@ -185,13 +195,59 @@ tests/                Tests, mostly one file per module
 
 **The PaymentIntent is created when the customer presses Pay.** Creating it when the page loads would leave an unfinished payment in Stripe for every visit. Stripe calls this [collecting payment details before creating an Intent](https://docs.stripe.com/payments/accept-a-payment-deferred).
 
-**One order has one PaymentIntent.** Each new checkout page gets its own order ID, which is used as the idempotency key. If a card is declined and the customer tries again, or they come back from the waiting page, the order ID stays the same. Stripe then returns the same PaymentIntent, so they cannot pay twice for that order. This works for as long as Stripe remembers the key, which is at least 24 hours. If a PayNow or GrabPay payment fails, nothing was charged, so the shop starts a new order.
+**One order has one PaymentIntent.** Each new checkout page gets its own order ID, which is used as the idempotency key. If a card is declined and the customer tries again, or they use the waiting page's link back to checkout, the order ID stays the same. Stripe then returns the same PaymentIntent, so they cannot pay twice for that order. This works for as long as Stripe remembers the key, which is at least 24 hours. If a PayNow or GrabPay payment fails, nothing was charged, so the shop starts a new order.
 
 **The confirmation page asks Stripe for the result.** Opening `/success` does not prove that anyone paid, so the server looks up the PaymentIntent. The link must also contain the matching client secret, because knowing a Payment Intent ID should not be enough to see someone's order.
 
 **A PayNow payment that is not finished is not shown as failed.** The customer may have closed the QR code but still approve the payment on their phone. If the shop said it failed, they might pay again.
 
 **The secret key is kept out of the Flask config.** Templates can read that config, so the key is only given to the Stripe client.
+
+## Approach
+
+I started with the basics and got the template project running before adding any payments. The commits follow that order: tests and the book pages came first, then taking a payment, the confirmation page and saving the customer's details.
+
+I tested the app with Stripe's test mode, the Stripe Dashboard and automated tests in Python.
+
+These are the Stripe pages I read:
+
+- [Payment Element](https://docs.stripe.com/payments/payment-element)
+- [Collect payment details before creating an Intent](https://docs.stripe.com/payments/accept-a-payment-deferred)
+- [PaymentIntents API](https://docs.stripe.com/api/payment_intents)
+- [Customers API](https://docs.stripe.com/api/customers)
+- [Address Element](https://docs.stripe.com/elements/address-element)
+- [Payment method configurations](https://docs.stripe.com/payments/payment-method-configurations)
+- [PayNow](https://docs.stripe.com/payments/paynow)
+- [GrabPay](https://docs.stripe.com/payments/grabpay)
+- [Testing and test cards](https://docs.stripe.com/testing)
+- [Idempotent requests](https://docs.stripe.com/api/idempotent_requests)
+
+## Challenges
+
+I ran into these problems in an earlier version of this shop, and this version is built to avoid them.
+
+**Buyers were not saved as customers.** I paid with GrabPay and then with a card. Both payments went through, but the Stripe Dashboard had no saved customer for them. The app has to ask Stripe to create one, so it now saves the customer before each payment. I also learned to always check the Dashboard after a test payment.
+
+**A PayNow payment showed two different results.** Stripe's PayNow test page opens in a new tab. After I approved the payment there, that tab went to the shop and said the payment had failed, but the original tab said it had succeeded. The new tab had checked before Stripe finished updating the payment, and the app treated a payment that was still waiting as failed. The app now shows a waiting page that checks again. I learned that each payment method needs its own test.
+
+**The server and the checkout form had different settings.** The server used the payment method configuration from `.env`, but the checkout form never received it and showed the account's default payment methods. A customer could have picked one that the payment was not set up to accept. I learned that both sides must match, so they now get the same setting.
+
+## Next steps
+
+This version has some known limits:
+
+- The shop keeps no record of orders. It only looks up a payment when the customer reaches the confirmation page, so if they pay and close the tab first, nothing in the shop shows that they paid.
+- Every order creates a new Stripe customer, even for someone who has bought before.
+- An order is always one book, and prices are only in SGD.
+
+To turn it into a real shop, these would come next, in roughly this order:
+
+1. **Webhooks.** Stripe can [notify the server](https://docs.stripe.com/webhooks) about every payment, even if the customer closes the tab. This would be a new route in `api.py` that checks Stripe's signature before trusting the message.
+2. **A database for orders.** Each order would be saved before payment, under the order ID that the checkout page already creates, and marked as paid when the webhook arrives. Sending the book would start from there.
+3. **Customer accounts.** With a login, each person could have one Stripe customer and [save a card](https://docs.stripe.com/payments/advanced/save-during-payment) for next time. PayNow and GrabPay cannot be saved this way.
+4. **A cart, shipping costs and tax.** This would be a good time to move to the [Checkout Sessions API](https://docs.stripe.com/payments/checkout-sessions-and-payment-intents-comparison), which also works with the Payment Element and has shipping costs and tax built in.
+5. **Refunds.** A page for shop staff could send [refunds](https://docs.stripe.com/refunds) through Stripe. PayNow refunds take a few minutes, so their result would come from a webhook too.
+6. **Going live.** `config.py` would have to accept live keys. The app would also need HTTPS, a [production server](https://flask.palletsprojects.com/en/stable/deploying/) instead of `flask run`, rate limiting, automated browser tests for `checkout.js`, and Stripe's [go-live checklist](https://docs.stripe.com/get-started/checklist/go-live).
 
 ## Credits
 
