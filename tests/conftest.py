@@ -1,4 +1,8 @@
+from types import SimpleNamespace
+from unittest.mock import create_autospec
+
 import pytest
+import stripe
 
 from shop import create_app
 
@@ -10,8 +14,14 @@ TEST_CONFIG = {
 
 
 @pytest.fixture
-def app():
-    return create_app(TEST_CONFIG)
+def stripe_client():
+    payment_intents = create_autospec(stripe.PaymentIntentService, instance=True)
+    return SimpleNamespace(v1=SimpleNamespace(payment_intents=payment_intents))
+
+
+@pytest.fixture
+def app(stripe_client):
+    return create_app(TEST_CONFIG, stripe_client)
 
 
 @pytest.fixture
