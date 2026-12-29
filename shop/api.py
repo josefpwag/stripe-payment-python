@@ -25,6 +25,9 @@ def payment_intents():
         return {"error": {"message": "Missing or malformed order ID."}}, 400
 
     payment_intent = create_payment_intent(
-        current_app.extensions["stripe"], book=book, order_id=order_id
+        current_app.extensions["stripe"],
+        book=book,
+        order_id=order_id,
+        payment_method_config=current_app.config["STRIPE_PAYMENT_METHOD_CONFIGURATION"],
     )
     return {"clientSecret": payment_intent.client_secret}, 201

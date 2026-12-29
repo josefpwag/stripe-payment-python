@@ -19,7 +19,7 @@ def test_create_payment_intent(stripe_client):
     create = stripe_client.v1.payment_intents.create
 
     payment_intent = create_payment_intent(
-        stripe_client, book=find_book("2"), order_id="abc"
+        stripe_client, book=find_book("2"), order_id="abc", payment_method_config=""
     )
 
     create.assert_called_once_with(
@@ -33,6 +33,20 @@ def test_create_payment_intent(stripe_client):
         options={"idempotency_key": "order-abc"},
     )
     assert payment_intent is create.return_value
+
+
+def test_create_payment_intent_with_payment_method_config(stripe_client):
+    create = stripe_client.v1.payment_intents.create
+
+    create_payment_intent(
+        stripe_client,
+        book=find_book("2"),
+        order_id="abc",
+        payment_method_config="pmc_fake",
+    )
+
+    params = create.call_args.kwargs["params"]
+    assert params["payment_method_configuration"] == "pmc_fake"
 
 
 def test_finds_returned_payment_intent(stripe_client):

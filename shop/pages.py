@@ -33,6 +33,7 @@ def checkout():
         book=book,
         currency=CURRENCY,
         publishable_key=current_app.config["STRIPE_PUBLISHABLE_KEY"],
+        payment_method_config=current_app.config["STRIPE_PAYMENT_METHOD_CONFIGURATION"],
         # Finishing an earlier order must not start a second payment
         order_id=request.args.get("order") or str(uuid4()),
         error=error,

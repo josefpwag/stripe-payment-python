@@ -3,7 +3,8 @@ const emailInput = document.getElementById('email');
 const submitButton = document.getElementById('submit');
 const messageBox = document.getElementById('payment-message');
 
-const { publishableKey, bookId, orderId, amount, currency } = form.dataset;
+const { publishableKey, bookId, orderId, amount, currency, paymentMethodConfiguration } =
+  form.dataset;
 const submitLabel = submitButton.textContent;
 
 function showMessage(text) {
@@ -82,7 +83,13 @@ function setUpCheckout() {
   const stripe = window.Stripe(publishableKey);
 
   // Stripe uses these to choose payment methods; the server decides what is charged
-  const elements = stripe.elements({ mode: 'payment', amount: Number(amount), currency });
+  const elements = stripe.elements({
+    mode: 'payment',
+    amount: Number(amount),
+    currency,
+    // Has to match the PaymentIntent; blank means the account's default
+    ...(paymentMethodConfiguration && { paymentMethodConfiguration }),
+  });
 
   const paymentElement = elements.create('payment');
   paymentElement.mount('#payment-element');

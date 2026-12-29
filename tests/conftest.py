@@ -10,6 +10,7 @@ TEST_CONFIG = {
     "TESTING": True,
     "STRIPE_SECRET_KEY": "sk_test_fake",
     "STRIPE_PUBLISHABLE_KEY": "pk_test_fake",
+    "STRIPE_PAYMENT_METHOD_CONFIGURATION": "pmc_fake",
 }
 
 

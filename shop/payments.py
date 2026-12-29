@@ -18,16 +18,24 @@ class PaymentState(StrEnum):
 
 
 def create_payment_intent(
-    client: stripe.StripeClient, *, book: Book, order_id: str
+    client: stripe.StripeClient,
+    *,
+    book: Book,
+    order_id: str,
+    payment_method_config: str,
 ) -> stripe.PaymentIntent:
+    params = {
+        "amount": book.amount,
+        "currency": CURRENCY,
+        "automatic_payment_methods": {"enabled": True},
+        "description": book.title,
+        "metadata": {"order_id": order_id, "book_id": book.id},
+    }
+    if payment_method_config:
+        params["payment_method_configuration"] = payment_method_config
+
     return client.v1.payment_intents.create(
-        params={
-            "amount": book.amount,
-            "currency": CURRENCY,
-            "automatic_payment_methods": {"enabled": True},
-            "description": book.title,
-            "metadata": {"order_id": order_id, "book_id": book.id},
-        },
+        params=params,
         # Creating it again for the same order returns the first one
         options={"idempotency_key": f"order-{order_id}"},
     )

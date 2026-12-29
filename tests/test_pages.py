@@ -46,6 +46,7 @@ def test_checkout_page_has_what_the_script_needs(client):
     assert 'data-book-id="2"' in response.text
     assert 'data-amount="2500"' in response.text
     assert 'data-currency="sgd"' in response.text
+    assert 'data-payment-method-configuration="pmc_fake"' in response.text
     for element_id in (
         "payment-form",
         "email",
@@ -55,6 +56,14 @@ def test_checkout_page_has_what_the_script_needs(client):
     ):
         assert f'id="{element_id}"' in response.text
     assert '<script type="module" src="/static/js/checkout.js">' in response.text
+
+
+def test_blank_payment_method_config_stays_blank(app, client):
+    app.config["STRIPE_PAYMENT_METHOD_CONFIGURATION"] = ""
+
+    response = client.get("/checkout?item=2")
+
+    assert 'data-payment-method-configuration=""' in response.text
 
 
 def test_every_checkout_gets_a_new_order_id(client):

@@ -16,6 +16,7 @@ def test_creates_payment_intent_with_catalog_price(client, stripe_client):
     params = create.call_args.kwargs["params"]
     assert params["amount"] == 2300
     assert params["metadata"] == {"order_id": ORDER_ID, "book_id": "1"}
+    assert params["payment_method_configuration"] == "pmc_fake"
 
 
 @pytest.mark.parametrize("book_id", [None, "9", 1, ["1"]])
