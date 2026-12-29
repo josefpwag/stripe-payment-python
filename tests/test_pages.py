@@ -23,19 +23,19 @@ def test_shop_shows_every_book(client, book):
     assert f"Purchase — {price}" in response.text
 
 
-@pytest.mark.parametrize(
-    ("book_id", "title", "price"),
-    [
-        ("1", "The Art of Doing Science and Engineering", "$23.00"),
-        ("2", "The Making of Prince of Persia", "$25.00"),
-    ],
-)
-def test_checkout_shows_selected_book(client, book_id, title, price):
-    response = client.get(f"/checkout?item={book_id}")
+@pytest.mark.parametrize("book", list_books(), ids=lambda book: book.id)
+def test_checkout_summarises_the_order(client, book):
+    response = client.get(f"/checkout?item={book.id}")
+    price = format_amount(book.amount, CURRENCY)
 
     assert response.status_code == 200
-    assert title in response.text
-    assert f"Total due: {price}" in response.text
+    assert f"{book.title}</h2>" in response.text
+    assert f'src="/static/{book.image}"' in response.text
+    assert f'alt="Cover of {book.title}"' in response.text
+    assert "Qty 1" in response.text
+    assert f">{price}</span>" in response.text
+    assert "<strong>Total due</strong>" in response.text
+    assert f"<strong>{price}</strong>" in response.text
     assert f"Pay {price}" in response.text
 
 

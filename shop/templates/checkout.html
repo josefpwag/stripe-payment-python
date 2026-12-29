@@ -7,12 +7,22 @@
       <h1>
         Checkout — Stripe Press
       </h1>
-      <h5 class="text-secondary">
-        {{ book.title }}
-      </h5>
-      <hr class="mt-40">
-      <div class="mt-20 text-info">
-        Total due: {{ book.amount|format_amount(currency) }}
+    </div>
+    <div class="card box-shadow mt-40">
+      <div class="card-body">
+        <div class="d-flex align-items-center">
+          <img src="{{ url_for('static', filename=book.image) }}" class="book-thumbnail rounded flex-shrink-0 mr-3" alt="Cover of {{ book.title }}">
+          <div class="flex-fill mr-3">
+            <h2 class="h6 mb-1">{{ book.title }}</h2>
+            <span class="text-secondary">Qty 1</span>
+          </div>
+          <span>{{ book.amount|format_amount(currency) }}</span>
+        </div>
+        <hr>
+        <div class="d-flex justify-content-between">
+          <strong>Total due</strong>
+          <strong>{{ book.amount|format_amount(currency) }}</strong>
+        </div>
       </div>
     </div>
     <div class="card box-shadow mt-40">
