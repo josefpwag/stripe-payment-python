@@ -12,6 +12,7 @@ def return_with(client, stripe_client):
             "id": "pi_1Ab",
             "client_secret": "pi_1Ab_secret",
             "status": "succeeded",
+            "next_action": None,
             "amount": 1999,
             "currency": "sgd",
             "receipt_email": "test@example.com",
@@ -77,6 +78,25 @@ def test_pending_payment_can_return_to_the_same_order(client, return_with):
 
     assert f'href="{link.replace("&", "&amp;")}"' in response.text
     assert f'data-order-id="{ORDER_ID}"' in client.get(link).text
+
+
+def test_unverified_bank_account_links_to_verification(return_with):
+    url = "https://payments.stripe.com/microdeposit/test"
+    response = return_with(
+        status="requires_action",
+        next_action={
+            "type": "verify_with_microdeposits",
+            "verify_with_microdeposits": {"hosted_verification_url": url},
+        },
+    )
+
+    assert response.status_code == 200
+    assert "<title>Verify your bank account · " in response.text
+    assert "<h1>Verify your bank account</h1>" in response.text
+    assert f'href="{url}"' in response.text
+    assert "$19.99" in response.text
+    assert ">Total</dt>" in response.text
+    assert "Refresh" not in response.headers
 
 
 @pytest.mark.parametrize("status", ["requires_payment_method", "canceled"])

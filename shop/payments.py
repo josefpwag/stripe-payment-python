@@ -13,6 +13,7 @@ class PaymentState(StrEnum):
     PAID = "paid"
     PROCESSING = "processing"
     PENDING = "pending"
+    NEEDS_VERIFICATION = "needs_verification"
     FAILED = "failed"
 
 
@@ -56,6 +57,10 @@ def find_returned_payment_intent(
 
 
 def payment_state(payment_intent: stripe.PaymentIntent) -> PaymentState:
+    next_action = payment_intent.next_action
+    if next_action and next_action.type == "verify_with_microdeposits":
+        return PaymentState.NEEDS_VERIFICATION
+
     match payment_intent.status:
         case "succeeded":
             return PaymentState.PAID

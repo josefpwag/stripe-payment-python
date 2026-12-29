@@ -104,6 +104,23 @@ def test_other_stripe_errors_are_raised(stripe_client):
     ],
 )
 def test_payment_state(status, state):
-    payment_intent = stripe.PaymentIntent.construct_from({"status": status}, None)
+    payment_intent = stripe.PaymentIntent.construct_from(
+        {"status": status, "next_action": None}, None
+    )
+
+    assert payment_state(payment_intent) is state
+
+
+@pytest.mark.parametrize(
+    ("action", "state"),
+    [
+        ("paynow_display_qr_code", PaymentState.PENDING),
+        ("verify_with_microdeposits", PaymentState.NEEDS_VERIFICATION),
+    ],
+)
+def test_payment_state_depends_on_required_action(action, state):
+    payment_intent = stripe.PaymentIntent.construct_from(
+        {"status": "requires_action", "next_action": {"type": action}}, None
+    )
 
     assert payment_state(payment_intent) is state

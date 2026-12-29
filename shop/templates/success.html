@@ -12,6 +12,13 @@
         <p class="text-secondary">
           Your payment has been submitted and is waiting to be confirmed by your bank. You have nothing more to do.
         </p>
+      {% elif state == 'needs_verification' %}
+        <h1>Verify your bank account</h1>
+        <p class="text-secondary">
+          Your order is placed, but your bank account has to be verified before you are charged.
+          Stripe is sending a small deposit to it, which takes one or two business days.
+        </p>
+        <a href="{{ payment_intent.next_action.verify_with_microdeposits.hosted_verification_url }}">Verify the deposit</a>
       {% else %}
         <h1>Waiting for your payment</h1>
         <p class="text-secondary">

@@ -68,6 +68,8 @@ def success():
     if state is PaymentState.PENDING:
         page_title = "Waiting for your payment"
         headers["Refresh"] = "5"  # seconds until the page checks again
+    elif state is PaymentState.NEEDS_VERIFICATION:
+        page_title = "Verify your bank account"
 
     page = render_template(
         "success.html",
