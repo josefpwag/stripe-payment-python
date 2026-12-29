@@ -17,20 +17,29 @@
     </div>
     <div class="card box-shadow mt-40">
       <div class="card-body">
-        <form name="payment-form">
-          <div>
+        <form
+          id="payment-form"
+          data-publishable-key="{{ publishable_key }}"
+          data-book-id="{{ book.id }}"
+          data-order-id="{{ order_id }}"
+          data-amount="{{ book.amount }}"
+          data-currency="{{ currency }}"
+        >
+          <div class="form-group">
             <label for="email">Email address</label>
-            <input type="email" class="form-control" id="email" name="email" placeholder="you@email.com">
+            <input type="email" class="form-control" id="email" name="email" placeholder="you@email.com" autocomplete="email" required>
+            <small class="form-text text-muted">Used for your receipt.</small>
           </div>
-          <div class="mt-20 text-center text-secondary border-placeholder">
-            Add Stripe Element here!
-          </div>
+          <div id="payment-element" class="mt-20"></div>
+          <div id="payment-message" class="alert alert-danger mt-20" role="alert" hidden></div>
           <div class="mt-20">
-            <button type="submit" class="btn btn-lg btn-block btn-primary">Pay {{ book.amount|format_amount(currency) }}</button>
+            <button id="submit" type="submit" class="btn btn-lg btn-block btn-primary" disabled>Pay {{ book.amount|format_amount(currency) }}</button>
           </div>
         </form>
       </div>
     </div>
   </div>
 </div>
+
+<script type="module" src="{{ url_for('static', filename='js/checkout.js') }}"></script>
 {% endblock %}

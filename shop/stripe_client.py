@@ -1,6 +1,6 @@
 import stripe
 
-# Keep in step with the stripe version in requirements.txt
+# Keep in step with stripe in requirements.txt and Stripe.js in the layout
 API_VERSION = "2026-12-16.endive"
 
 

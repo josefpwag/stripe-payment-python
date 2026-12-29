@@ -1,0 +1,112 @@
+const form = document.getElementById('payment-form');
+const emailInput = document.getElementById('email');
+const submitButton = document.getElementById('submit');
+const messageBox = document.getElementById('payment-message');
+
+const { publishableKey, bookId, orderId, amount, currency } = form.dataset;
+const submitLabel = submitButton.textContent;
+
+function showMessage(text) {
+  messageBox.textContent = text;
+  messageBox.hidden = !text;
+}
+
+function setSubmitting(isSubmitting) {
+  submitButton.disabled = isSubmitting;
+  submitButton.textContent = isSubmitting ? 'Processing…' : submitLabel;
+}
+
+async function createPaymentIntent() {
+  const response = await fetch('/api/payment-intents', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ bookId, orderId }),
+  });
+  if (!response.ok) {
+    throw new Error(`Could not create the PaymentIntent (HTTP ${response.status})`);
+  }
+  const { clientSecret } = await response.json();
+  return clientSecret;
+}
+
+async function pay(stripe, elements) {
+  try {
+    const { error: submitError } = await elements.submit();
+    if (submitError) return submitError;
+
+    // Created only now, so just visiting the page leaves nothing behind in Stripe
+    const clientSecret = await createPaymentIntent();
+
+    const { error } = await stripe.confirmPayment({
+      elements,
+      clientSecret,
+      confirmParams: {
+        return_url: new URL('/success', window.location.href).href,
+        receipt_email: emailInput.value,
+      },
+    });
+    if (error?.code === 'payment_intent_unexpected_state' && error.payment_intent) {
+      // An earlier attempt already went through, so show its result
+      const query = new URLSearchParams({
+        payment_intent: error.payment_intent.id,
+        payment_intent_client_secret: clientSecret,
+      });
+      window.location.assign(`/success?${query}`);
+      return undefined;
+    }
+    return error;
+  } catch (err) {
+    console.error(err);
+    return err;
+  }
+}
+
+function messageFor(error) {
+  // The Payment Element already shows these next to the field
+  if (error.type === 'validation_error') return '';
+
+  // Only errors from Stripe have a type
+  return error.type
+    ? error.message
+    : 'Something went wrong on our side. Please try again.';
+}
+
+function setUpCheckout() {
+  if (!window.Stripe) {
+    showMessage(
+      'The payment form could not be loaded. Check your connection, pause any ad blocker and refresh the page.',
+    );
+    return;
+  }
+
+  const stripe = window.Stripe(publishableKey);
+
+  // Stripe uses these to choose payment methods; the server decides what is charged
+  const elements = stripe.elements({ mode: 'payment', amount: Number(amount), currency });
+
+  const paymentElement = elements.create('payment');
+  paymentElement.mount('#payment-element');
+  paymentElement.on('ready', () => {
+    submitButton.disabled = false;
+  });
+  paymentElement.on('loaderror', ({ error }) => showMessage(error.message));
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    showMessage('');
+    setSubmitting(true);
+
+    const error = await pay(stripe, elements);
+    if (!error) return;
+
+    showMessage(messageFor(error));
+    setSubmitting(false);
+  });
+}
+
+// Going back after paying can restore this page with its old order, so start a new one
+window.addEventListener('pageshow', (event) => {
+  if (event.persisted) window.location.reload();
+});
+
+setUpCheckout();

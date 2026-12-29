@@ -1,7 +1,11 @@
+import re
+
 import pytest
 
+from shop.api import UUID
 from shop.catalog import CURRENCY, list_books
 from shop.formatting import format_amount
+from shop.stripe_client import API_VERSION
 
 
 @pytest.mark.parametrize("book", list_books(), ids=lambda book: book.id)
@@ -35,6 +39,35 @@ def test_checkout_shows_selected_book(client, book_id, title, price):
     assert f"Pay {price}" in response.text
 
 
+def test_checkout_page_has_what_the_script_needs(client):
+    response = client.get("/checkout?item=2")
+
+    assert 'data-publishable-key="pk_test_fake"' in response.text
+    assert 'data-book-id="2"' in response.text
+    assert 'data-amount="2500"' in response.text
+    assert 'data-currency="sgd"' in response.text
+    for element_id in (
+        "payment-form",
+        "email",
+        "payment-element",
+        "payment-message",
+        "submit",
+    ):
+        assert f'id="{element_id}"' in response.text
+    assert '<script type="module" src="/static/js/checkout.js">' in response.text
+
+
+def test_every_checkout_gets_a_new_order_id(client):
+    responses = [client.get("/checkout?item=1") for _ in range(2)]
+    first, second = [
+        re.search('data-order-id="(.*)"', response.text)[1] for response in responses
+    ]
+
+    assert UUID.fullmatch(first)
+    assert first != second
+    assert responses[0].headers["Cache-Control"] == "no-store"
+
+
 @pytest.mark.parametrize("path", ["/checkout", "/checkout?item=9"])
 def test_checkout_without_valid_book_is_not_found(client, path):
     response = client.get(path)
@@ -65,13 +98,22 @@ def test_layout_scales_on_phones(client):
     assert 'name="viewport" content="width=device-width' in response.text
 
 
+def test_stripe_js_matches_api_version(client):
+    release = API_VERSION.split(".")[1]
+
+    response = client.get("/")
+
+    assert f'src="https://js.stripe.com/{release}/stripe.js" defer' in response.text
+
+
 def test_success_page_loads(client):
     response = client.get("/success")
 
     assert response.status_code == 200
 
 
-def test_stylesheet_is_served(client):
-    response = client.get("/static/css/custom.css")
+@pytest.mark.parametrize("path", ["css/custom.css", "js/checkout.js"])
+def test_static_files_are_served(client, path):
+    response = client.get(f"/static/{path}")
 
     assert response.status_code == 200

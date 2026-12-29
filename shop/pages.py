@@ -1,4 +1,6 @@
-from flask import Blueprint, render_template, request
+from uuid import uuid4
+
+from flask import Blueprint, current_app, render_template, request
 
 from .catalog import CURRENCY, find_book, list_books
 
@@ -20,9 +22,16 @@ def checkout():
             message="Please choose a book from the shop to check out.",
         ), 404
 
-    return render_template(
-        "checkout.html", page_title="Checkout", book=book, currency=CURRENCY
+    page = render_template(
+        "checkout.html",
+        page_title="Checkout",
+        book=book,
+        currency=CURRENCY,
+        publishable_key=current_app.config["STRIPE_PUBLISHABLE_KEY"],
+        order_id=str(uuid4()),
     )
+    # A stored copy of the page would reuse an old order ID
+    return page, {"Cache-Control": "no-store"}
 
 
 @bp.get("/success")
