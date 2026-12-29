@@ -1,13 +1,22 @@
 import pytest
 
+from shop.catalog import CURRENCY, list_books
+from shop.formatting import format_amount
 
-def test_shop_lists_all_books(client):
+
+@pytest.mark.parametrize("book", list_books(), ids=lambda book: book.id)
+def test_shop_shows_every_book(client, book):
     response = client.get("/")
+    price = format_amount(book.amount, CURRENCY)
 
     assert response.status_code == 200
-    assert "The Art of Doing Science and Engineering" in response.text
-    assert "The Making of Prince of Persia" in response.text
-    assert "Working in Public" in response.text
+    assert f"{book.title}</h2>" in response.text
+    assert f"<strong>{book.author}</strong>" in response.text
+    assert book.description in response.text
+    assert f'src="/static/{book.image}"' in response.text
+    assert f'alt="Cover of {book.title}"' in response.text
+    assert f'href="/checkout?item={book.id}"' in response.text
+    assert f"Purchase — {price}" in response.text
 
 
 @pytest.mark.parametrize(

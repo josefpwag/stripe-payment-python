@@ -1,13 +1,13 @@
 from flask import Blueprint, render_template, request
 
-from .catalog import CURRENCY, find_book
+from .catalog import CURRENCY, find_book, list_books
 
 bp = Blueprint("pages", __name__)
 
 
 @bp.get("/")
 def index():
-    return render_template("index.html")
+    return render_template("index.html", books=list_books(), currency=CURRENCY)
 
 
 @bp.get("/checkout")
