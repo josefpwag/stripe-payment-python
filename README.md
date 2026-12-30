@@ -111,6 +111,7 @@ pip install -r requirements-dev.txt
 | `pytest`            | Run the tests; no Stripe keys or network are needed     |
 | `ruff check .`      | Check the code for mistakes                             |
 | `ruff format .`     | Format the code                                         |
+| `mypy`              | Check the types                                         |
 
 ## How it works
 
