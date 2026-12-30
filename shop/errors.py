@@ -20,7 +20,7 @@ def handle_not_found(error: HTTPException):
 
 def handle_bad_request(error: HTTPException):
     return _error_response(
-        error.code, "Bad request", "That request could not be understood."
+        error.code or 400, "Bad request", "That request could not be understood."
     )
 
 

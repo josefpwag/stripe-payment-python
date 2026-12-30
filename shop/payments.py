@@ -3,6 +3,7 @@ import re
 from enum import StrEnum
 
 import stripe
+from stripe.params import CustomerUpdateParamsAddress, PaymentIntentCreateParams
 
 from .catalog import CURRENCY, Book
 
@@ -24,7 +25,7 @@ def save_customer(
     email: str,
     name: str,
     phone: str,
-    address: dict[str, str],
+    address: CustomerUpdateParamsAddress,
 ) -> str:
     customer = client.v1.customers.create(
         params={"metadata": {"order_id": order_id}},
@@ -52,7 +53,7 @@ def create_payment_intent(
     customer_id: str,
     payment_method_config: str,
 ) -> stripe.PaymentIntent:
-    params = {
+    params: PaymentIntentCreateParams = {
         "amount": book.amount,
         "currency": CURRENCY,
         "customer": customer_id,
@@ -75,7 +76,9 @@ def find_returned_payment_intent(
     payment_intent_id: str | None,
     client_secret: str | None,
 ) -> stripe.PaymentIntent | None:
-    if not client_secret or not PAYMENT_INTENT_ID.fullmatch(payment_intent_id or ""):
+    if not payment_intent_id or not client_secret:
+        return None
+    if not PAYMENT_INTENT_ID.fullmatch(payment_intent_id):
         return None
 
     try:
@@ -87,7 +90,7 @@ def find_returned_payment_intent(
 
     # Knowing an ID is not enough to see someone else's payment
     if not hmac.compare_digest(
-        payment_intent.client_secret.encode(), client_secret.encode()
+        (payment_intent.client_secret or "").encode(), client_secret.encode()
     ):
         return None
     return payment_intent
