@@ -260,7 +260,7 @@ When there was more than one way to build something, I looked at what Stripe rec
 
 - **Stripe's advice and standard practice.** Every order has an idempotency key, the Stripe.js version matches the API version on the server, the secret key stays out of the code, and calls to Stripe have a time limit and automatic retries.
 - **Keeping it simple.** There is no database, login or cart, because the assignment does not need them.
-- **PaymentIntents instead of Checkout Sessions.** Stripe recommends its [Checkout Sessions API](https://docs.stripe.com/payments/checkout-sessions-and-payment-intents-comparison) for most integrations, and it needs less code. A PaymentIntent is enough for one book at a fixed price. The trade-off is that the shop does more itself, such as showing the order summary, and shipping costs would need extra code.
+- **PaymentIntents instead of Checkout Sessions.** Stripe recommends its [Checkout Sessions API](https://docs.stripe.com/payments/checkout-sessions-and-payment-intents-comparison) for most integrations, and it needs less code. A PaymentIntent is enough for one book at a fixed price. The trade-off is that shipping costs and tax would each need extra code.
 - **Easy to extend.** Pages, the API and the calls to Stripe are in separate files, so a new feature has a clear place to go.
 - **Made for Singapore.** I pictured customers in Singapore, and my Stripe account is set up there, so prices are in SGD. I wanted PayNow and GrabPay as well as cards because people there use them. They also let me learn how to handle payments that the customer finishes in another app or on another site.
 - **Saving the customer's details.** The assignment did not ask for this, but I wanted to know who paid, where to deliver the book, and how to find a payment if someone needs help or a refund. Saving them as a Stripe customer keeps the email, name, phone number and address in one record, which accounts and saved cards could use later.
@@ -319,6 +319,7 @@ The app has some known limits:
 - The shop keeps no record of orders. It only looks up a payment when the customer reaches the confirmation page, so if they pay and close the tab first, nothing in the shop shows that they paid.
 - Every order creates a new Stripe customer, even for someone who has bought before.
 - An order is always one book, and prices are only in SGD.
+- The link back to an unfinished order works for anyone who has it. If someone else pays through that link, both people can see the order details. Customer accounts would fix this.
 
 To turn it into a real shop, these would come next, in roughly this order:
 
