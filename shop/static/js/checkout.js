@@ -71,7 +71,7 @@ function messageFor(error) {
   // Stripe already shows these next to the field
   if (error.type === 'validation_error') return '';
 
-  // Only errors written for the customer have a type
+  // No type means our app or the network failed, so show a general message
   return error.type
     ? error.message
     : 'Something went wrong on our side. Please try again.';
