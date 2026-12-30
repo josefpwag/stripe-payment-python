@@ -14,6 +14,8 @@ def test_creates_payment_intent_with_catalog_price(client, stripe_client, order)
 
     assert response.status_code == 201
     assert response.json == {"clientSecret": "pi_123_secret_456"}
+    customer_params = stripe_client.v1.customers.create.call_args.kwargs["params"]
+    assert customer_params == {"metadata": {"order_id": order["orderId"]}}
     create.assert_called_once()
     params = create.call_args.kwargs["params"]
     assert params["amount"] == 2300
